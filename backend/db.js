@@ -15,7 +15,7 @@ async function ensureAdminExists(db) {
         type: 'user',
         username: 'admin',
         display_name: 'Administrator',
-        password_hash: '<hashed-password>',
+        password_hash: '<hashed-password>', // ⚠️ Replace with actual hash!
         role: 'admin',
         created_at: new Date().toISOString()
       });
@@ -35,15 +35,22 @@ async function getDB() {
 
   db = nano.use(dbName);
 
-  // Only check/create admin once
+  // Ensure admin exists once
   await ensureAdminExists(db);
 
-  // Also create your index once
-  await db.createIndex({
-    index: { fields: ['type', 'created_at'] },
-    name: 'type-createdAt-index',
-    type: 'json'
-  });
+  // Ensure index for search queries exists once
+  try {
+    await db.createIndex({
+      index: {
+        fields: ['type', 'content', 'created_at']
+      },
+      name: 'type-content-createdAt-index',
+      type: 'json'
+    });
+    console.log('CouchDB search index ensured.');
+  } catch (err) {
+    console.error('Error creating index:', err);
+  }
 
   return db;
 }
