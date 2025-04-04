@@ -10,6 +10,10 @@ const replyRoutes = require('./routes/replies');
 
 const app = express();
 
+// Allow larger JSON payloads (e.g. base64 images)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
 app.use(cors());
 app.use(express.json());
 

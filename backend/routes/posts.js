@@ -26,7 +26,7 @@ router.get('/channel/:channelId', async (req, res) => {
 
 // CREATE a new post
 router.post('/', authMiddleware, async (req, res) => {
-  const { channelId, content } = req.body;
+  const { channelId, content, image } = req.body;
   const userId = req.user.userId;
 
   if (!channelId || !content) {
@@ -36,16 +36,20 @@ router.post('/', authMiddleware, async (req, res) => {
   try {
     const db = await getDB();
 
-    // Fetch user document to include display_name
+    // Fetch user document to include display_name and classification
     const userDoc = await db.get(userId);
+
+    console.log("🖼️ Received image (start):", image?.slice(0, 100));
 
     const newPost = {
       _id: `post:${Date.now()}`,
       type: 'post',
       channel_id: `channel:${channelId}`,
       content,
+      image: image || null, // include image field
       created_by: userId,
       display_name: userDoc.display_name,
+      user_level: userDoc.level || 'beginner',
       created_at: new Date().toISOString()
     };
 

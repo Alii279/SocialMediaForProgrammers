@@ -26,7 +26,7 @@ router.get('/post/:postId', async (req, res) => {
 
 // CREATE reply
 router.post('/', authMiddleware, async (req, res) => {
-  const { postId, content, parentReplyId = null } = req.body;
+  const { postId, content, parentReplyId = null, image = null } = req.body;
   const userId = req.user.userId;
 
   if (!postId || !content) {
@@ -44,7 +44,7 @@ router.post('/', authMiddleware, async (req, res) => {
       parent_reply_id: parentReplyId,
       thumbs_up: 0,
       thumbs_down: 0,
-      votes: {},
+      image,
       created_at: new Date().toISOString()
     };
 
@@ -55,6 +55,7 @@ router.post('/', authMiddleware, async (req, res) => {
     res.status(500).json({ error: 'Could not create reply' });
   }
 });
+
 
 // DELETE reply (admin only)
 router.delete('/:replyId', authMiddleware, adminOnly, async (req, res) => {

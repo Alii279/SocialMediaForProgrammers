@@ -7,7 +7,7 @@ const getDB = require('../db');
 // REGISTER
 router.post('/register', async (req, res) => {
   try {
-    const { username, password, displayName } = req.body;
+    const { username, password, displayName, level = 'beginner' } = req.body;
 
     if (!username || !password || !displayName) {
       return res.status(400).json({ error: 'Missing fields' });
@@ -35,8 +35,10 @@ router.post('/register', async (req, res) => {
       display_name: displayName,
       password_hash: hashedPassword,
       role: 'user',
+      level, // classification of user, for Part 5
       created_at: new Date().toISOString()
     };
+    
 
     await db.insert(newUser);
 
