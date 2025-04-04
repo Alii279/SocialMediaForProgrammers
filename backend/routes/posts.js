@@ -35,12 +35,17 @@ router.post('/', authMiddleware, async (req, res) => {
 
   try {
     const db = await getDB();
+
+    // Fetch user document to include display_name
+    const userDoc = await db.get(userId);
+
     const newPost = {
       _id: `post:${Date.now()}`,
       type: 'post',
       channel_id: `channel:${channelId}`,
       content,
       created_by: userId,
+      display_name: userDoc.display_name,
       created_at: new Date().toISOString()
     };
 
