@@ -42,6 +42,9 @@ router.post('/', authMiddleware, async (req, res) => {
       content,
       created_by: userId,
       parent_reply_id: parentReplyId,
+      thumbs_up: 0,
+      thumbs_down: 0,
+      votes: {},
       created_at: new Date().toISOString()
     };
 
@@ -69,6 +72,54 @@ router.delete('/:replyId', authMiddleware, adminOnly, async (req, res) => {
     }
     console.error('Error deleting reply:', err);
     res.status(500).json({ error: 'Could not delete reply' });
+  }
+});
+
+// VOTE on a reply (limit to 1 vote per user)
+router.post('/:replyId/vote', authMiddleware, async (req, res) => {
+  const { replyId } = req.params;
+  const { voteType } = req.body; // 'up' or 'down'
+  const userId = req.user.userId;
+
+  if (!['up', 'down'].includes(voteType)) {
+    return res.status(400).json({ error: 'Invalid vote type' });
+  }
+
+  try {
+    const db = await getDB();
+    const reply = await db.get(`reply:${replyId}`);
+
+    reply.thumbs_up = reply.thumbs_up || 0;
+    reply.thumbs_down = reply.thumbs_down || 0;
+    reply.votes = reply.votes || {};
+
+    const previousVote = reply.votes[userId];
+
+    if (previousVote === voteType) {
+      // undo the vote
+      if (voteType === 'up') reply.thumbs_up--;
+      if (voteType === 'down') reply.thumbs_down--;
+      delete reply.votes[userId];
+    } else {
+      // switch vote
+      if (previousVote === 'up') reply.thumbs_up--;
+      if (previousVote === 'down') reply.thumbs_down--;
+    
+      if (voteType === 'up') reply.thumbs_up++;
+      if (voteType === 'down') reply.thumbs_down++;
+    
+      reply.votes[userId] = voteType;
+    }
+    
+
+    await db.insert(reply);
+    res.json({ message: 'Vote recorded', reply });
+  } catch (err) {
+    if (err.statusCode === 404) {
+      return res.status(404).json({ error: 'Reply not found' });
+    }
+    console.error('Error voting on reply:', err);
+    res.status(500).json({ error: 'Could not vote on reply' });
   }
 });
 
