@@ -1,0 +1,72 @@
+const express = require('express');
+const router = express.Router();
+const getDB = require('../db');
+const { authMiddleware } = require('./middleware');
+
+// GET all posts in a channel
+router.get('/channel/:channelId', async (req, res) => {
+  const { channelId } = req.params;
+
+  try {
+    const db = await getDB();
+    const result = await db.find({
+      selector: {
+        type: 'post',
+        channel_id: `channel:${channelId}`
+      },
+      sort: [{ created_at: 'desc' }]
+    });
+
+    res.json(result.docs);
+  } catch (err) {
+    console.error('Error fetching posts:', err);
+    res.status(500).json({ error: 'Could not fetch posts' });
+  }
+});
+
+// CREATE a new post
+router.post('/', authMiddleware, async (req, res) => {
+  const { channelId, content } = req.body;
+  const userId = req.user.userId;
+
+  if (!channelId || !content) {
+    return res.status(400).json({ error: 'Missing channelId or content' });
+  }
+
+  try {
+    const db = await getDB();
+    const newPost = {
+      _id: `post:${Date.now()}`,
+      type: 'post',
+      channel_id: `channel:${channelId}`,
+      content,
+      created_by: userId,
+      created_at: new Date().toISOString()
+    };
+
+    await db.insert(newPost);
+    res.status(201).json({ message: 'Post created' });
+  } catch (err) {
+    console.error('Error creating post:', err);
+    res.status(500).json({ error: 'Could not create post' });
+  }
+});
+
+// GET single post by ID
+router.get('/:postId', async (req, res) => {
+  const { postId } = req.params;
+
+  try {
+    const db = await getDB();
+    const post = await db.get(`post:${postId}`);
+    res.json(post);
+  } catch (err) {
+    if (err.statusCode === 404) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    console.error('Error fetching post:', err);
+    res.status(500).json({ error: 'Could not fetch post' });
+  }
+});
+
+module.exports = router;
