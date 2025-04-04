@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const getDB = require('../db');
-const { authMiddleware } = require('./middleware');
+const { authMiddleware, adminOnly } = require('./middleware');
 
 // GET all posts in a channel
 router.get('/channel/:channelId', async (req, res) => {
@@ -45,7 +45,7 @@ router.post('/', authMiddleware, async (req, res) => {
     };
 
     await db.insert(newPost);
-    res.status(201).json({ message: 'Post created' });
+    res.status(201).json({ message: 'Post created', _id: newPost._id });
   } catch (err) {
     console.error('Error creating post:', err);
     res.status(500).json({ error: 'Could not create post' });
@@ -66,6 +66,24 @@ router.get('/:postId', async (req, res) => {
     }
     console.error('Error fetching post:', err);
     res.status(500).json({ error: 'Could not fetch post' });
+  }
+});
+
+// DELETE a post by ID (admin only)
+router.delete('/:postId', authMiddleware, adminOnly, async (req, res) => {
+  const { postId } = req.params;
+
+  try {
+    const db = await getDB();
+    const post = await db.get(`post:${postId}`);
+    await db.destroy(post._id, post._rev);
+    res.json({ message: 'Post deleted' });
+  } catch (err) {
+    if (err.statusCode === 404) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    console.error('Error deleting post:', err);
+    res.status(500).json({ error: 'Could not delete post' });
   }
 });
 

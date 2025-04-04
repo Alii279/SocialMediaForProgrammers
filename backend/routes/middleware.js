@@ -12,7 +12,7 @@ function authMiddleware(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'MY_SUPER_SECRET');
     req.user = decoded; // { userId, role }
     next();
   } catch (err) {
@@ -20,4 +20,15 @@ function authMiddleware(req, res, next) {
   }
 }
 
-module.exports = { authMiddleware };
+// 👇 Admin-only route protection
+function adminOnly(req, res, next) {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Admin access only' });
+  }
+  next();
+}
+
+module.exports = {
+  authMiddleware,
+  adminOnly
+};

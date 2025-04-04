@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const getDB = require('../db'); // your CouchDB setup file
+const getDB = require('../db');
 
 // REGISTER
 router.post('/register', async (req, res) => {
@@ -14,10 +14,12 @@ router.post('/register', async (req, res) => {
     }
 
     const db = await getDB();
-    
+
+    const trimmedUsername = username.trim();
+
     // Check if username already exists
     const result = await db.find({
-      selector: { type: 'user', username }
+      selector: { type: 'user', username: trimmedUsername }
     });
 
     if (result.docs.length > 0) {
@@ -29,7 +31,7 @@ router.post('/register', async (req, res) => {
     const newUser = {
       _id: `user:${Date.now()}`,
       type: 'user',
-      username,
+      username: trimmedUsername,
       display_name: displayName,
       password_hash: hashedPassword,
       role: 'user',
@@ -38,7 +40,7 @@ router.post('/register', async (req, res) => {
 
     await db.insert(newUser);
 
-    res.status(201).json({ message: 'User registered' });
+    res.status(201).json({ message: 'User registered', userId: newUser._id });
 
   } catch (err) {
     console.error('Register Error:', err);
@@ -53,7 +55,7 @@ router.post('/login', async (req, res) => {
 
     const db = await getDB();
     const result = await db.find({
-      selector: { type: 'user', username }
+      selector: { type: 'user', username: username.trim() }
     });
 
     if (result.docs.length === 0) {
