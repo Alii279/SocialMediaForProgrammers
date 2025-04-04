@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const channelRoutes = require('./routes/channels');
 const postRoutes = require('./routes/posts');
 const replyRoutes = require('./routes/replies');
+const searchRoutes = require('./routes/search');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/channels', channelRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/replies', replyRoutes);
+app.use('/api/search', searchRoutes);
 
 // Start the server
 const PORT = 3001;
